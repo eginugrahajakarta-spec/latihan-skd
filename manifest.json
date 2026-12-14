@@ -1,7 +1,7 @@
 {
   "name": "Latihan SKD CPNS 2026",
   "short_name": "Latihan SKD",
-  "description": "Bank soal TIU per materi dan 10 paket simulasi TO SKD CPNS 2026 (TWK, TIU, TKP), bisa dipakai offline.",
+  "description": "Latihan TWK, TIU, TKP per materi dan 10 paket simulasi TO SKD CPNS 2026, bisa dipakai offline.",
   "lang": "id",
   "start_url": "./",
   "scope": "./",

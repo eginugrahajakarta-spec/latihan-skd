@@ -420,8 +420,8 @@ function home() {
     ${nK ? `<button class="big-card" data-go="tkp"><span class="k">Belajar · ${f(nK)} soal</span><h2>TKP per aspek</h2><p>Pelayanan publik, jejaring kerja, sosial budaya, TIK, profesionalisme, anti radikalisme. Skor 1–5 tiap opsi dan alasannya.</p><span class="go">Pilih aspek →</span></button>` : ""}
     <button class="big-card to" data-go="to"><span class="k">Simulasi</span><h2>Try Out SKD</h2><p>10 paket TO persis format SKD 2026: 110 soal (TWK 30, TIU 35, TKP 45) dalam 100 menit, skor dan ambang batas resmi. Ada juga TIU 35 soal acak.</p><span class="go">Pilih paket TO →</span></button>
   </div>
-  <p class="muted" style="margin-top:20px">Progres tersimpan di browser perangkat ini saja.</p><div id="installBox"></div>`);
-  showInstall();
+  <p class="muted" style="margin-top:20px">Progres tersimpan di browser perangkat ini saja.</p><div id="offlineBox"></div><div id="installBox"></div>`);
+  showInstall(); showOffline();
 }
 
 // ------------------------------------------------------------- TIU list
@@ -881,6 +881,17 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 let DEFER = null;
 const IN_FRAME = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 const STANDALONE = () => { try { return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; } };
+function swOwn() {
+  const c = "serviceWorker" in navigator && navigator.serviceWorker.controller;
+  return !!c && c.scriptURL === new URL("sw.js", location.href).href;
+}
+function showOffline() {
+  const box = $("offlineBox");
+  if (!box || BUNDLE || IN_FRAME || !("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) { if (box) box.innerHTML = ""; return; }
+  box.innerHTML = swOwn()
+    ? `<p class="muted" style="margin-top:8px">✓ Semua soal sudah tersimpan di perangkat ini. Aplikasi bisa dipakai tanpa internet.</p>`
+    : `<p class="muted" style="margin-top:8px">⏳ Sedang menyimpan semua soal ke perangkat untuk mode offline. Biarkan aplikasi terbuka dengan internet sekitar satu menit.</p>`;
+}
 function showInstall() {
   const box = $("installBox");
   if (!box) return;
@@ -894,7 +905,25 @@ function showInstall() {
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); DEFER = e; showInstall(); });
 window.addEventListener("appinstalled", () => { DEFER = null; showInstall(); });
 if (!BUNDLE && !IN_FRAME && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-  window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    showOffline();
+    if (!hadCtrl || reloading) return;
+    reloading = true;
+    const t = document.createElement("div");
+    t.textContent = "Versi baru aplikasi sudah terpasang. Memuat ulang…";
+    t.style.cssText = "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 16px;border-radius:10px;z-index:9999;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.25)";
+    document.body.appendChild(t);
+    setTimeout(() => location.reload(), 900);
+  });
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+      const chk = () => { if (navigator.onLine !== false) reg.update().catch(() => {}); };
+      chk();
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") chk(); });
+    }).catch(() => {});
+  });
 }
 
 async function start() {

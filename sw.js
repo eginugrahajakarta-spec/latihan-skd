@@ -1,5 +1,5 @@
 /* Latihan SKD CPNS 2026 - service worker (cache semua file agar bisa offline) */
-const CACHE = "skd26-e89d1947f5";
+const CACHE = "skdapp-cc8e8d5105";
 const FILES = [
   "./",
   "catalog.json",
@@ -670,11 +670,11 @@ const FILES = [
 ];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then(async (c) => {
-    for (let i = 0; i < FILES.length; i += 40) await c.addAll(FILES.slice(i, i + 40));
+    for (let i = 0; i < FILES.length; i += 40) await c.addAll(FILES.slice(i, i + 40).map((u) => new Request(u, { cache: "reload" })));
   }).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("skd26-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => (k.startsWith("skd26-") || k.startsWith("skdapp-")) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
   const req = e.request;
