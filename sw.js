@@ -1,5 +1,5 @@
 /* Latihan SKD CPNS 2026 - service worker (cache semua file agar bisa offline) */
-const CACHE = "skd26-4fa14c5b8e";
+const CACHE = "skd26-abfde35727";
 const FILES = [
   "./",
   "catalog.json",
@@ -11,6 +11,10 @@ const FILES = [
   "d/b6.json",
   "d/b7.json",
   "d/drill.json",
+  "d/kjej.json",
+  "d/kpel.json",
+  "d/ksos.json",
+  "d/ktik.json",
   "d/m10.json",
   "d/m11.json",
   "d/m12.json",
