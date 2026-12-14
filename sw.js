@@ -1,5 +1,5 @@
 /* Latihan SKD CPNS 2026 - service worker (cache semua file agar bisa offline) */
-const CACHE = "skd26-d76ee9663d";
+const CACHE = "skd26-e89d1947f5";
 const FILES = [
   "./",
   "catalog.json",
