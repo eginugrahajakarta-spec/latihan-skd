@@ -37,6 +37,9 @@ a{color:var(--ok)}
 .stats b{display:block;font:700 32px/1 Outfit,sans-serif}
 .stats span{font-size:14px}
 .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
+.duo.four{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.lv{font:600 12px Inter,sans-serif;color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:1px 8px;align-self:center}
+.lv.hard{color:var(--bad);border-color:var(--bad)}
 .big-card{display:flex;flex-direction:column;gap:10px;text-align:left;border:0;border-radius:18px;padding:24px;background:var(--panel);min-height:200px}
 .big-card h2{font-size:30px}
 .big-card .k{font:700 15px Outfit,sans-serif;color:var(--acc)}
@@ -112,7 +115,7 @@ td{border-bottom:1px solid var(--line);padding:7px 10px;vertical-align:top;white
 .q .num span{color:var(--soft);font-weight:600}
 .q p{margin:0 0 10px}
 .q ol,.q ul{margin:0 0 10px;padding-left:1.5em}
-.opts{display:grid;gap:8px;margin-top:6px}
+.opts{display:grid;gap:12px;margin-top:8px}
 .opts.row{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(min-width:700px){.opts.two{grid-template-columns:1fr 1fr}}
 .op{display:flex;gap:10px;align-items:flex-start;text-align:left;min-height:48px;border:2px solid var(--line);border-radius:10px;background:var(--chip);padding:10px 12px;width:100%}
@@ -123,8 +126,10 @@ td{border-bottom:1px solid var(--line);padding:7px 10px;vertical-align:top;white
 .op.key{border-color:var(--ok);background:var(--okbg)}.op.key .l{background:var(--ok);border-color:var(--ok);color:var(--bg)}
 .op.wrong{border-color:var(--bad);background:var(--badbg)}.op.wrong .l{background:var(--bad);border-color:var(--bad);color:var(--bg)}
 .op[disabled]{cursor:default}
-.tag{font-size:13px;font-weight:600;margin-left:auto;flex:none}
-.opts.row .tag{margin:0}
+.op{position:relative}
+.tag{font-size:12px;font-weight:600;flex:none;position:absolute;top:-11px;right:12px;padding:1px 9px;border-radius:999px;background:var(--bg);border:1.5px solid currentColor;line-height:1.5}
+.op.key .tag{color:var(--ok)}.op.wrong .tag{color:var(--bad)}
+.opts.row .tag{position:static;margin:0;border:0;padding:0;background:none}
 .pts{flex:none;margin-left:auto;font:700 13px Outfit,sans-serif;border-radius:999px;padding:2px 9px;background:var(--line)}
 .pemb{margin-top:12px;border-radius:10px;background:var(--panel);padding:12px 14px;font-size:15.5px}
 .pemb h4{margin:0 0 6px;font:700 15px Outfit,sans-serif}
@@ -266,6 +271,7 @@ function block(b) {
   if (b.t === "nlist") return `<ol>${b.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`;
   if (b.t === "blist") return `<ul>${b.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
   if (b.t === "rlist") return `<ul>${b.items.map((x) => `<li>${runs({ runs: x })}</li>`).join("")}</ul>`;
+  if (b.t === "rnlist") return `<ol>${b.items.map((x) => `<li>${runs({ runs: x })}</li>`).join("")}</ol>`;
   if (b.t === "img") return `<div class="figw"><img class="fig" src="${esc(imgSrc(b.src))}" alt="Gambar soal" loading="lazy"></div><div class="hint">Ketuk gambar untuk memperbesar.</div>`;
   if (b.t === "table") return `<div class="scroll"><table>${b.header ? `<thead><tr>${b.header.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>` : ""}<tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   if (b.t === "box") return `<div class="box ${b.kind === "ex" ? "ex" : "tip"}">${b.title ? `<h4>${esc(b.title)}</h4>` : ""}${b.blocks.map(block).join("")}</div>`;
@@ -288,6 +294,7 @@ function optCls(q) {
 }
 
 // ------------------------------------------------------------- home
+function grpTotal(g) { return CAT.items.filter((it) => grpOf(it) === g).reduce((n, it) => n + it.n, 0); }
 function home() {
   stopTick(); setBar("");
   let setsDone = 0, setsAll = 0;
@@ -295,22 +302,34 @@ function home() {
   const toDone = Object.keys(S.to).filter((k) => S.to[k].hist && S.to[k].hist.length).length;
   let bestTO = null;
   for (const k in S.to) for (const h of S.to[k].hist || []) if (h.mode !== "tiu") { const t = h.sc.TWK + h.sc.TIU + h.sc.TKP; if (bestTO == null || t > bestTO) bestTO = t; }
+  const nT = grpTotal("twk"), nI = grpTotal("tiu"), nK = grpTotal("tkp"), f = (x) => x.toLocaleString("id-ID");
   setHead(`<h1>Latihan SKD CPNS 2026</h1>
-  <p>${CAT.total.toLocaleString("id-ID")} soal TIU per materi lengkap dengan materi dan cara cepat, plus 10 paket simulasi TO format SKD 2026 (TWK, TIU, TKP).</p>
-  <div class="stats"><div><b>${setsDone}/${setsAll}</b><span>paket latihan TIU selesai</span></div><div><b>${toDone}/10</b><span>paket TO dicoba</span></div><div><b>${bestTO == null ? "–" : bestTO}</b><span>skor TO terbaik (dari 550)</span></div></div>`);
-  setApp(`<div class="duo">
-    <button class="big-card" data-go="tiu"><span class="k">Belajar</span><h2>TIU per materi</h2><p>Pilih materi (verbal, numerik, figural, bentuk baru 2026, model soal TO), baca materi dan cara cepatnya, lalu kerjakan per paket. Skor dan pembahasan muncul otomatis.</p><span class="go">Pilih materi →</span></button>
-    <button class="big-card to" data-go="to"><span class="k">Simulasi</span><h2>Try Out SKD</h2><p>10 paket TO persis format SKD 2026: 110 soal (TWK 30, TIU 35, TKP 45) dalam 100 menit, skor dan ambang batas resmi. Ada juga latihan TIU 35 soal acak berwaktu.</p><span class="go">Pilih paket TO →</span></button>
+  <p>${f(nT + nI + nK)} soal latihan per materi (${[['TWK',nT],['TIU',nI],['TKP',nK]].filter(x=>x[1]).map(x=>x[0]+' '+f(x[1])).join(', ')}) lengkap dengan rangkuman materi dan pembahasan, plus 10 paket simulasi TO format SKD 2026.</p>
+  <div class="stats"><div><b>${setsDone}/${setsAll}</b><span>paket latihan selesai</span></div><div><b>${toDone}/10</b><span>paket TO dicoba</span></div><div><b>${bestTO == null ? "–" : bestTO}</b><span>skor TO terbaik (dari 550)</span></div></div>`);
+  setApp(`<div class="duo four">
+    ${nT ? `<button class="big-card" data-go="twk"><span class="k">Belajar · ${f(nT)} soal</span><h2>TWK per materi</h2><p>Nasionalisme, integritas, bela negara, pilar negara, dan bahasa Indonesia. Rangkuman materi, soal HOTS, pembahasan.</p><span class="go">Pilih materi →</span></button>` : ""}
+    <button class="big-card" data-go="tiu"><span class="k">Belajar · ${f(nI)} soal</span><h2>TIU per materi</h2><p>Verbal, numerik, figural, bentuk baru 2026, model soal TO. Materi dan cara cepat, lalu kerjakan per paket.</p><span class="go">Pilih materi →</span></button>
+    ${nK ? `<button class="big-card" data-go="tkp"><span class="k">Belajar · ${f(nK)} soal</span><h2>TKP per aspek</h2><p>Pelayanan publik, jejaring kerja, sosial budaya, TIK, profesionalisme, anti radikalisme. Skor 1–5 tiap opsi dan alasannya.</p><span class="go">Pilih aspek →</span></button>` : ""}
+    <button class="big-card to" data-go="to"><span class="k">Simulasi</span><h2>Try Out SKD</h2><p>10 paket TO persis format SKD 2026: 110 soal (TWK 30, TIU 35, TKP 45) dalam 100 menit, skor dan ambang batas resmi. Ada juga TIU 35 soal acak.</p><span class="go">Pilih paket TO →</span></button>
   </div>
   <p class="muted" style="margin-top:20px">Progres tersimpan di browser perangkat ini saja.</p><div id="installBox"></div>`);
   showInstall();
 }
 
 // ------------------------------------------------------------- TIU list
-function tiuList() {
+const GRP = {
+  twk: { title: "Belajar TWK per materi", crumb: "Materi TWK", p: "Rangkuman materi setiap subtes TWK, lalu paket soal HOTS lengkap dengan kunci dan pembahasan." },
+  tiu: { title: "Belajar TIU per materi", crumb: "Materi TIU", p: "Setiap materi berisi ringkasan konsep dan cara cepat, lalu paket soal lengkap dengan kunci dan pembahasan." },
+  tkp: { title: "Belajar TKP per aspek", crumb: "Materi TKP", p: "Rangkuman tiap aspek dan cara menentukan opsi bernilai 5, lalu paket soal dengan skor 1–5 untuk setiap opsi." },
+};
+function grpOf(it) { const c = CAT.cats.find((x) => x.id === it.cat); return (c && c.grp) || "tiu"; }
+function crumbOf(it) { const g = grpOf(it); return `<a href="#${g}">${GRP[g].crumb}</a>`; }
+function tiuList(g) {
+  g = g || "tiu";
   stopTick(); setBar("");
-  setHead(`<nav class="crumb"><a href="#beranda">Beranda</a></nav><h1>Belajar TIU per materi</h1><p>Setiap materi berisi ringkasan konsep dan cara cepat, lalu paket soal lengkap dengan kunci dan pembahasan.</p>`);
-  setApp(`<div class="chips">${CAT.cats.map((c) => `<button data-sec="${c.id}">${esc(c.title)}</button>`).join("")}</div>` + CAT.cats.map((c) => {
+  const cats = CAT.cats.filter((c) => (c.grp || "tiu") === g);
+  setHead(`<nav class="crumb"><a href="#beranda">Beranda</a></nav><h1>${GRP[g].title}</h1><p>${GRP[g].p}</p>`);
+  setApp((cats.length > 1 ? `<div class="chips">${cats.map((c) => `<button data-sec="${c.id}">${esc(c.title)}</button>`).join("")}</div>` : "") + cats.map((c) => {
     const its = CAT.items.filter((x) => x.cat === c.id);
     return `<div class="sec-h" id="sec-${c.id}"><h2>${esc(c.title)}</h2><span>${esc(c.desc)} · ${its.reduce((n, x) => n + x.n, 0).toLocaleString("id-ID")} soal</span></div>
     <div class="grid">${its.map((it) => {
@@ -328,21 +347,21 @@ async function itemPage(id) {
   stopTick(); setBar("");
   const it = itemMeta(id);
   if (!it) return tiuList();
-  setHead(`<nav class="crumb"><a href="#beranda">Beranda</a><a href="#tiu">Materi TIU</a></nav><h1>${esc(it.title)}</h1><p>${esc(it.src)} · ${it.n} soal${it.isian ? " isian singkat" : ""}</p>`);
-  setApp(`<div class="row-btns"><button class="btn main" data-go="materi-${id}">Baca materi &amp; cara cepat</button></div>
+  setHead(`<nav class="crumb"><a href="#beranda">Beranda</a>${crumbOf(it)}</nav><h1>${esc(it.title)}</h1><p>${esc(it.src)} · ${it.n} soal${it.isian ? " isian singkat" : ""}</p>`);
+  setApp(`<div class="row-btns"><button class="btn main" data-go="materi-${id}">${it.tkp || grpOf(it) === "twk" ? "Baca rangkuman materi" : "Baca materi &amp; cara cepat"}</button></div>
   <div class="sets">${it.sets.map((s, k) => {
     const pid = `${id}-${k + 1}`, best = S.best[pid], a = S.att[pid];
     const going = a && !a.done && (a.a || []).some((x) => x !== null && x !== "");
-    return `<button class="pk ${best != null ? "done" : going ? "go" : ""}" data-go="q-${id}-${k + 1}"><small>${esc(s.label)} · ${s.n} soal</small><b>${best != null ? `Terbaik ${best}/${s.n}` : going ? "Sedang dikerjakan" : "Belum dikerjakan"}</b></button>`;
+    return `<button class="pk ${best != null ? "done" : going ? "go" : ""}" data-go="q-${id}-${k + 1}"><small>${esc(s.label)} · ${s.n} soal</small><b>${best != null ? (it.tkp ? `Terbaik ${best}/${s.n * 5} poin` : `Terbaik ${best}/${s.n}`) : going ? "Sedang dikerjakan" : "Belum dikerjakan"}</b></button>`;
   }).join("")}</div>
-  <p class="muted" style="margin-top:18px">Kotak biru berarti paket sudah selesai; angkanya skor terbaik Anda.</p>`);
+  <p class="muted" style="margin-top:18px">Kotak biru berarti paket sudah selesai; angkanya skor terbaik Anda${it.tkp ? " (maksimal 5 poin per soal)" : ""}.</p>`);
 }
 
 async function materiPage(id) {
   stopTick(); setBar("");
   const it = itemMeta(id);
   if (!it) return tiuList();
-  setHead(`<nav class="crumb"><a href="#beranda">Beranda</a><a href="#tiu">Materi TIU</a><a href="#m-${id}">${esc(it.title)}</a></nav><h1>${esc(it.title)}</h1><p>Materi dan cara cepat</p>`);
+  setHead(`<nav class="crumb"><a href="#beranda">Beranda</a>${crumbOf(it)}<a href="#m-${id}">${esc(it.title)}</a></nav><h1>${esc(it.title)}</h1><p>${grpOf(it) === "tiu" ? "Materi dan cara cepat" : "Rangkuman materi"}</p>`);
   setApp(`<div class="load">Memuat materi…</div>`);
   const d = await item(id);
   setApp(`<article class="materi">${blocks(d.materi)}<div class="foot"><button class="btn main" data-go="q-${id}-1">Mulai ${esc(it.sets[0].label)}</button><button class="btn" data-go="m-${id}">Daftar paket</button></div></article>`);
@@ -354,40 +373,47 @@ function attOf(pid, n) {
   if (!S.att[pid] || !Array.isArray(S.att[pid].a) || S.att[pid].a.length !== n) S.att[pid] = { a: Array(n).fill(null), done: false, el: 0 };
   return S.att[pid];
 }
-function scoreSet(qs, A) { return qs.reduce((n, q, i) => n + (A.a[i] === q.a ? 1 : 0), 0); }
+function scoreSet(qs, A) { return qs.reduce((n, q, i) => n + (q.sc ? (A.a[i] == null ? 0 : q.sc[A.a[i]]) : A.a[i] === q.a ? 1 : 0), 0); }
+const isRight = (q, x) => (q.sc ? x != null && q.sc[x] === 5 : x === q.a);
+const lvTag = (q) => (q.lv ? ` <span class="lv ${q.lv === "sulit" ? "hard" : ""}">${q.lv === "sulit" ? "Sulit" : "Sedang"}</span>` : "");
 
 async function quiz(id, k) {
   stopTick();
   const it = itemMeta(id);
   if (!it || !it.sets[k - 1]) return tiuList();
-  setHead(`<nav class="crumb"><a href="#beranda">Beranda</a><a href="#tiu">Materi TIU</a><a href="#m-${id}">${esc(it.title)}</a></nav><h1>${esc(it.title)}</h1><p>${esc(it.sets[k - 1].label)}${it.sets[k - 1].sub ? " · " + esc(it.sets[k - 1].sub) : ""}</p>`);
+  setHead(`<nav class="crumb"><a href="#beranda">Beranda</a>${crumbOf(it)}<a href="#m-${id}">${esc(it.title)}</a></nav><h1>${esc(it.title)}</h1><p>${esc(it.sets[k - 1].label)}${it.sets[k - 1].sub ? " · " + esc(it.sets[k - 1].sub) : ""}</p>`);
   setApp(`<div class="load">Memuat soal…</div>`); setBar("");
   const d = await item(id);
   if (it.isian) return drill(id, k, d);
   const set = d.sets[k - 1], qs = set.qs, n = qs.length, pid = `${id}-${k}`;
   const A = attOf(pid, n);
+  const T = !!it.tkp, MX = T ? n * 5 : n;
   const draw = () => {
     const sc = A.done ? scoreSet(qs, A) : 0;
-    const pct = sc / n;
-    const msg = pct >= 0.9 ? "Sangat baik. Materi ini sudah Anda kuasai." : pct >= 0.8 ? "Bagus. Pelajari pembahasan soal yang salah agar makin mantap." : pct >= 0.6 ? "Cukup. Baca ulang materi dan cara cepatnya, lalu ulangi paket ini." : "Masih perlu latihan. Baca materinya dulu, lalu coba lagi.";
+    const pct = sc / MX;
+    const msg = T ? (pct >= 0.9 ? "Sangat baik. Pola sikap kerja ideal sudah Anda kuasai." : pct >= 0.8 ? "Bagus, sudah di atas rata-rata ambang batas TKP. Cermati soal yang belum bernilai 5." : pct >= 0.74 ? "Cukup, setara ambang batas TKP (166/225). Baca rangkuman aspek ini untuk menaikkan skor." : "Masih di bawah ambang batas TKP. Baca rangkuman dan pembahasan setiap opsi, lalu ulangi.") : pct >= 0.9 ? "Sangat baik. Materi ini sudah Anda kuasai." : pct >= 0.8 ? "Bagus. Pelajari pembahasan soal yang salah agar makin mantap." : pct >= 0.6 ? "Cukup. Baca ulang materi dan cara cepatnya, lalu ulangi paket ini." : "Masih perlu latihan. Baca materinya dulu, lalu coba lagi.";
     const hist = S.hist[pid] || [];
     const next = k < it.sets.length ? `<button class="btn" data-go="q-${id}-${k + 1}">${esc(it.sets[k].label)} →</button>` : `<button class="btn" data-go="m-${id}">Daftar paket</button>`;
-    const res = A.done ? `<div class="res" id="hasil"><div class="big">${sc}<small>/${n}</small></div>
-      <div><h2>Nilai ${Math.round((sc / n) * 100)}</h2><p>Benar ${sc} · Salah/kosong ${n - sc} · Waktu ${mmss(A.el)}</p><p>${msg}</p>
+    const n5 = qs.filter((q, i) => isRight(q, A.a[i])).length;
+    const res = A.done ? `<div class="res" id="hasil"><div class="big">${sc}<small>/${MX}</small></div>
+      <div><h2>Nilai ${Math.round((sc / MX) * 100)}</h2><p>${T ? `Opsi bernilai 5: ${n5} dari ${n} · rata-rata ${(sc / n).toFixed(2).replace(".", ",")} poin per soal` : `Benar ${sc} · Salah/kosong ${n - sc}`} · Waktu ${mmss(A.el)}</p><p>${msg}</p>
       ${hist.length > 1 ? `<p>Riwayat: ${hist.slice(-5).map((h) => h.s).join(" → ")} · terbaik ${S.best[pid]}</p>` : ""}</div>
       <div class="acts"><span id="resetBox"><button class="btn main" data-act="reset">Ulangi paket ini</button></span>
-      <button class="btn" data-act="wrong">${onlyWrong ? "Tampilkan semua soal" : "Tampilkan yang salah saja"}</button>${next}</div></div>` : "";
+      <button class="btn" data-act="wrong">${onlyWrong ? "Tampilkan semua soal" : T ? "Tampilkan yang belum bernilai 5" : "Tampilkan yang salah saja"}</button>${next}</div></div>` : "";
     const qHtml = (q, i) => {
-      const right = A.a[i] === q.a;
+      const right = isRight(q, A.a[i]);
       if (A.done && onlyWrong && right) return "";
+      const key = q.sc ? q.sc.indexOf(5) : q.a;
       const opts = q.o.map((o, j) => {
         let c = "", tag = "";
-        if (A.done) { if (j === q.a) { c = "key"; tag = A.a[i] === j ? "Jawabanmu ✓" : "Kunci"; } else if (A.a[i] === j) { c = "wrong"; tag = "Jawabanmu"; } }
+        if (A.done) { if (j === key) { c = "key"; tag = A.a[i] === j ? "Jawabanmu ✓" : q.sc ? "Terbaik" : "Kunci"; } else if (A.a[i] === j) { c = "wrong"; tag = "Jawabanmu"; } }
         else if (A.a[i] === j) c = "sel";
-        return `<button class="op ${c}" data-q="${i}" data-o="${j}" ${A.done ? "disabled" : ""}><span class="l">${L[j]}</span>${q.fig ? "" : `<span>${esc(o)}</span>`}${tag ? `<span class="tag">${tag}</span>` : ""}</button>`;
+        return `<button class="op ${c}" data-q="${i}" data-o="${j}" ${A.done ? "disabled" : ""}><span class="l">${L[j]}</span>${q.fig ? "" : `<span>${esc(o)}</span>`}${tag ? `<span class="tag">${tag}</span>` : ""}${A.done && q.sc ? `<span class="pts">${q.sc[j]}</span>` : ""}</button>`;
       }).join("");
-      return `<section class="q" id="q${i}"><div class="num">Soal ${q.n || i + 1}</div>${blocks(q.s)}<div class="opts ${optCls(q)}">${opts}</div>
-      ${A.done ? `<div class="pemb"><h4><span class="verdict ${right ? "ok" : "no"}">${right ? "Benar" : A.a[i] == null ? "Tidak dijawab" : "Salah"}</span> · Kunci ${L[q.a]}</h4>${blocks(q.p)}</div>` : ""}</section>`;
+      const got = q.sc && A.a[i] != null ? q.sc[A.a[i]] : null;
+      const head = q.sc ? `<span class="verdict ${right ? "ok" : "no"}">${A.a[i] == null ? "Tidak dijawab · 0 poin" : `${got} poin`}</span> · Opsi terbaik ${L[key]}` : `<span class="verdict ${right ? "ok" : "no"}">${right ? "Benar" : A.a[i] == null ? "Tidak dijawab" : "Salah"}</span> · Kunci ${L[q.a]}`;
+      return `<section class="q" id="q${i}"><div class="num">Soal ${q.n || i + 1}${lvTag(q)}</div>${blocks(q.s)}<div class="opts ${optCls(q)}">${opts}</div>
+      ${A.done ? `<div class="pemb"><h4>${head}</h4>${blocks(q.p)}</div>` : ""}</section>`;
     };
     setApp(`${res}${d.intro ? `<p class="muted" style="margin:${A.done ? "18px" : "0"} 0 12px"><i>${esc(d.intro)}</i></p>` : A.done ? `<div style="height:18px"></div>` : ""}
       <div class="quiz">${qs.map(qHtml).join("")}</div>
@@ -396,9 +422,9 @@ async function quiz(id, k) {
   };
   const drawBar = () => {
     const answered = A.a.filter((x) => x !== null).length;
-    setBar(`<div class="bar"><div class="in"><span class="t">${esc(set.label)} · ${A.done ? `skor ${scoreSet(qs, A)}/${n}` : `${answered}/${n} terjawab`}</span>
+    setBar(`<div class="bar"><div class="in"><span class="t">${esc(set.label)} · ${A.done ? `skor ${scoreSet(qs, A)}/${MX}` : `${answered}/${n} terjawab`}</span>
       <span class="clock" id="clock">${mmss(A.el)}</span><div class="prog"><i style="width:${(answered / n) * 100}%"></i></div>
-      <div class="nav">${qs.map((q, i) => `<button class="${A.done ? (A.a[i] === q.a ? "ok" : "no") : A.a[i] !== null ? "a" : ""}" data-jump="${i}" aria-label="Soal ${q.n || i + 1}">${q.n || i + 1}</button>`).join("")}</div></div></div>`);
+      <div class="nav">${qs.map((q, i) => `<button class="${A.done ? (isRight(q, A.a[i]) ? "ok" : "no") : A.a[i] !== null ? "a" : ""}" data-jump="${i}" aria-label="Soal ${q.n || i + 1}">${q.n || i + 1}</button>`).join("")}</div></div></div>`);
   };
   const finish = () => {
     A.done = true;
@@ -702,7 +728,7 @@ async function route() {
   try {
     if ((m = h.match(/^bab-([1-7])-paket-([1-5])$/))) { location.replace(`#q-b${m[1]}-${m[2]}`); return; }
     if ((m = h.match(/^bab-([1-7])$/))) { location.replace(`#m-b${m[1]}`); return; }
-    if (h === "tiu") { tiuList(); window.scrollTo(0, 0); }
+    if (h === "tiu" || h === "twk" || h === "tkp") { tiuList(h); window.scrollTo(0, 0); }
     else if ((m = h.match(/^m-([a-z0-9]+)$/))) { await itemPage(m[1]); window.scrollTo(0, 0); }
     else if ((m = h.match(/^materi-([a-z0-9]+)$/))) await materiPage(m[1]);
     else if ((m = h.match(/^q-([a-z0-9]+)-(\d+)$/))) await quiz(m[1], +m[2]);
