@@ -181,6 +181,9 @@ td{border-bottom:1px solid var(--line);padding:7px 10px;vertical-align:top;white
 .verdict-big{border-radius:16px;padding:20px 22px;font:700 22px/1.3 Outfit,sans-serif}
 .verdict-big.pass{background:var(--good);color:#fff}
 .verdict-big.fail{background:var(--bad);color:#fff}
+.verdict-big.neu{background:var(--ink);color:var(--bg)}
+.big-card.skb{background:var(--panel);border:2px solid var(--ink)}
+.note{border-left:4px solid var(--acc);background:var(--panel);border-radius:10px;padding:12px 14px;margin:0 0 18px;font-size:15px}
 .verdict-big small{display:block;font:500 15px Inter,sans-serif;margin-top:4px;opacity:.95}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .chips button{min-height:40px;border-radius:999px;border:2px solid var(--line);background:var(--chip);padding:4px 14px;font-weight:600;font-size:14px}
@@ -299,9 +302,9 @@ function home() {
   stopTick(); setBar("");
   let setsDone = 0, setsAll = 0;
   for (const it of CAT.items) { setsAll += it.sets.length; it.sets.forEach((s, k) => { if (S.best[`${it.id}-${k + 1}`] != null) setsDone++; }); }
-  const toDone = Object.keys(S.to).filter((k) => S.to[k].hist && S.to[k].hist.length).length;
+  const toDone = Object.keys(S.to).filter((k) => /^\d+$/.test(k) && S.to[k].hist && S.to[k].hist.length).length;
   let bestTO = null;
-  for (const k in S.to) for (const h of S.to[k].hist || []) if (h.mode !== "tiu") { const t = h.sc.TWK + h.sc.TIU + h.sc.TKP; if (bestTO == null || t > bestTO) bestTO = t; }
+  for (const k in S.to) if (/^\d+$/.test(k)) for (const h of S.to[k].hist || []) if (h.mode !== "tiu") { const t = h.sc.TWK + h.sc.TIU + h.sc.TKP; if (bestTO == null || t > bestTO) bestTO = t; }
   const nT = grpTotal("twk"), nI = grpTotal("tiu"), nK = grpTotal("tkp"), f = (x) => x.toLocaleString("id-ID");
   setHead(`<h1>Latihan SKD CPNS 2026</h1>
   <p>${f(nT + nI + nK)} soal latihan per materi (${[['TWK',nT],['TIU',nI],['TKP',nK]].filter(x=>x[1]).map(x=>x[0]+' '+f(x[1])).join(', ')}) lengkap dengan rangkuman materi dan pembahasan, plus 10 paket simulasi TO format SKD 2026.</p>
@@ -311,6 +314,7 @@ function home() {
     <button class="big-card" data-go="tiu"><span class="k">Belajar · ${f(nI)} soal</span><h2>TIU per materi</h2><p>Verbal, numerik, figural, bentuk baru 2026, model soal TO. Materi dan cara cepat, lalu kerjakan per paket.</p><span class="go">Pilih materi →</span></button>
     ${nK ? `<button class="big-card" data-go="tkp"><span class="k">Belajar · ${f(nK)} soal</span><h2>TKP per aspek</h2><p>Pelayanan publik, jejaring kerja, sosial budaya, TIK, profesionalisme, anti radikalisme. Skor 1–5 tiap opsi dan alasannya.</p><span class="go">Pilih aspek →</span></button>` : ""}
     <button class="big-card to" data-go="to"><span class="k">Simulasi</span><h2>Try Out SKD</h2><p>10 paket TO persis format SKD 2026: 110 soal (TWK 30, TIU 35, TKP 45) dalam 100 menit, skor dan ambang batas resmi. Ada juga TIU 35 soal acak.</p><span class="go">Pilih paket TO →</span></button>
+    ${CAT.skb && CAT.skb.to.length ? `<button class="big-card skb" data-go="skb"><span class="k">Persiapan SKB · Calon Hakim</span><h2>SKB CAT Peradilan Umum</h2><p>Ringkasan ${CAT.skb.materi.length} bab materi hukum (KUHP dan KUHAP baru) dan ${CAT.skb.to.length} paket TO SKB CAT: 100 soal, 90 menit, benar 5.</p><span class="go">Buka SKB →</span></button>` : ""}
   </div>
   <p class="muted" style="margin-top:20px">Progres tersimpan di browser perangkat ini saja.</p><div id="offlineBox"></div><div id="installBox"></div>`);
   showInstall(); showOffline();
@@ -507,9 +511,11 @@ function drill(id, k, d) {
 
 // ------------------------------------------------------------- TO
 function toState(k) { if (!S.to[k]) S.to[k] = { hist: [] }; if (!S.to[k].hist) S.to[k].hist = []; return S.to[k]; }
-function toLabel(k) { return k === "acak" ? "TIU 35 soal acak" : `TO ${k}`; }
+const isSKB = (k) => /^s\d+$/.test(String(k));
+function toLabel(k) { return k === "acak" ? "TIU 35 soal acak" : isSKB(k) ? `TO SKB ${k.slice(1)}` : `TO ${k}`; }
+const hubOf = (k) => (isSKB(k) ? `<a href="#skb">SKB CAT</a>` : `<a href="#to">Simulasi TO</a>`);
 function scoreTO(qs, a) {
-  const sc = { TWK: 0, TIU: 0, TKP: 0 };
+  const sc = { TWK: 0, TIU: 0, TKP: 0, SKB: 0 };
   qs.forEach((q, i) => { const x = a[i]; if (x == null) return; if (q.sec === "TKP") sc.TKP += q.sc[x]; else if (x === q.a) sc[q.sec] += 5; });
   return sc;
 }
@@ -540,27 +546,65 @@ function toList() {
     <div class="to-grid"><button class="to-card ${sa.cur ? "run" : la ? (la.sc.TIU >= 80 ? "pass" : "fail") : ""}" data-go="to-acak"><h3>TIU 35 soal acak</h3><span class="s">Campuran verbal, numerik, figural · 40 menit · soal diacak setiap kali</span><span class="sc">${sa.cur ? "Sedang berjalan" : la ? `TIU ${la.sc.TIU}` : "Belum dicoba"}</span></button></div>`);
 }
 
+// ------------------------------------------------------------- SKB CAT
+function skbHub() {
+  stopTick(); setBar("");
+  const K = CAT.skb || { materi: [], to: [] };
+  setHead(`<nav class="crumb"><a href="#beranda">Beranda</a></nav><h1>SKB CAT Calon Hakim Peradilan Umum</h1><p>Prediksi materi dan simulasi SKB CAT formasi Analis Perkara Peradilan (Calon Hakim) Mahkamah Agung 2026, memakai KUHP baru (UU 1/2023 jo UU 1/2026) dan KUHAP baru (UU 20/2025).</p>`);
+  const cards = K.to.map((t) => {
+    const st = S.to[t.k] || {}, hs = st.hist || [], last = hs[hs.length - 1];
+    let cls = "", sc = "Belum dicoba";
+    if (st.cur) { cls = "run"; sc = "Sedang berjalan"; }
+    else if (last) { cls = "pass"; sc = `${last.sc.SKB} / 500 · ${last.sc.SKB / 5} benar`; }
+    return `<button class="to-card ${cls}" data-go="to-${t.k}"><h3>TO SKB ${t.no}</h3><span class="s">${esc(t.tema || "100 soal · 90 menit")}</span><span class="sc">${sc}</span></button>`;
+  }).join("");
+  setApp(`<div class="note"><b>Prediksi, bukan kisi-kisi resmi.</b> Materi pokok SKB 2026 belum terbit. Bab dan porsi soal di sini disusun dari materi pokok SKB jabatan Analis Perkara Peradilan 2024 dan peraturan terbaru. Pantau terus pengumuman MA dan BKN.</div>
+    <div class="rules">
+    <div class="rule"><b>100 soal</b><span>Pilihan ganda 5 opsi, satu jawaban benar</span></div>
+    <div class="rule"><b>90 menit</b><span>Habis waktu = selesai otomatis</span></div>
+    <div class="rule"><b>5 / 0</b><span>Benar 5, salah atau kosong 0 (maks. 500)</span></div>
+    <div class="rule"><b>50 · 25 · 15 · 10</b><span>Bobot SKB: CAT · Potensi Akademik · Psikotes · Wawancara (%)</span></div>
+    <div class="rule"><b>40% + 60%</b><span>Nilai akhir = SKD 40% + SKB 60%</span></div></div>
+    <div class="sec-h"><h2>Ringkasan materi</h2><span>${K.materi.length} bab · baca dulu sebelum TO</span></div>
+    <div class="grid">${K.materi.map((m, i) => `<button class="item" data-go="skbm-${m.id}"><h3>${i + 1}. ${esc(m.title)}</h3><span class="src">${esc(m.desc)}</span><span class="meta"><span>± ${m.n} soal per TO</span><span>Baca →</span></span></button>`).join("")}</div>
+    <div class="sec-h" style="margin-top:26px"><h2>Paket TO SKB CAT</h2><span>${K.to.length} paket · soal tidak berulang antarpaket</span></div>
+    <div class="to-grid">${cards}</div>`);
+}
+async function skbMateri(id) {
+  stopTick(); setBar("");
+  const K = CAT.skb || { materi: [] }, i = K.materi.findIndex((m) => m.id === id);
+  if (i < 0) return skbHub();
+  const m = K.materi[i], nx = K.materi[i + 1];
+  setHead(`<nav class="crumb"><a href="#beranda">Beranda</a><a href="#skb">SKB CAT</a></nav><h1>${esc(m.title)}</h1><p>Ringkasan materi bab ${i + 1} dari ${K.materi.length}</p>`);
+  setApp(`<div class="load">Memuat materi…</div>`);
+  const d = await getJSON(`d/skb-${id}.json`);
+  setApp(`<article class="materi">${blocks(d.materi)}<div class="foot">${nx ? `<button class="btn main" data-go="skbm-${nx.id}">Bab berikutnya: ${esc(nx.title)} →</button>` : `<button class="btn main" data-go="to-${(K.to[0] || {}).k || ""}">Mulai TO SKB 1</button>`}<button class="btn" data-go="skb">Kembali ke SKB</button></div></article>`);
+}
+
 async function toIntro(k) {
   stopTick(); setBar("");
-  const isAcak = k === "acak";
+  const isAcak = k === "acak", skb = isSKB(k);
+  if (skb && !(CAT.skb && CAT.skb.to.some((t) => t.k === k))) { location.replace("#skb"); return; }
   const st = toState(k);
-  setHead(`<nav class="crumb"><a href="#beranda">Beranda</a><a href="#to">Simulasi TO</a></nav><h1>${toLabel(k)}</h1><p>${isAcak ? "35 soal TIU campuran yang diambil acak dari bank soal. Waktu 40 menit." : "110 soal · 100 menit · TWK 30, TIU 35, TKP 45"}</p>`);
+  setHead(`<nav class="crumb"><a href="#beranda">Beranda</a>${hubOf(k)}</nav><h1>${toLabel(k)}</h1><p>${isAcak ? "35 soal TIU campuran yang diambil acak dari bank soal. Waktu 40 menit." : skb ? "SKB CAT Calon Hakim Peradilan Umum · 100 soal · 90 menit · benar 5, salah atau kosong 0" : "110 soal · 100 menit · TWK 30, TIU 35, TKP 45"}</p>`);
   const remain = st.cur ? st.cur.end - Date.now() : 0;
   const hist = (st.hist || []).slice().reverse();
   setApp(`<div class="rules">
     ${isAcak ? `<div class="rule"><b>35 soal</b><span>Verbal 11 · Numerik 15 · Figural 9</span></div><div class="rule"><b>40 menit</b><span>Waktu latihan (bukan aturan resmi)</span></div><div class="rule"><b>80</b><span>Ambang batas TIU (16 benar)</span></div>`
-    : `<div class="rule"><b>100 menit</b><span>Waktu berjalan terus walau halaman ditutup, seperti ujian sungguhan</span></div><div class="rule"><b>Bebas pindah</b><span>Boleh lompat antarsoal dan antarsubtes; tandai “Ragu” untuk dicek lagi</span></div><div class="rule"><b>Tanpa minus</b><span>Isi semua soal; jawaban kosong bernilai 0</span></div>`}
+    : `<div class="rule"><b>${skb ? 90 : 100} menit</b><span>Waktu berjalan terus walau halaman ditutup, seperti ujian sungguhan</span></div><div class="rule"><b>Bebas pindah</b><span>Boleh lompat antarsoal${skb ? "" : " dan antarsubtes"}; tandai “Ragu” untuk dicek lagi</span></div><div class="rule"><b>Tanpa minus</b><span>Isi semua soal; jawaban kosong bernilai 0</span></div>`}
     </div>
     <div class="row-btns" id="startBox">${st.cur ? `<button class="btn acc" data-go="ujian-${k}">Lanjutkan (sisa ${mmss(remain)})</button>` : `<button class="btn acc" data-act="start">Mulai ${toLabel(k)}</button>`}</div>
-    ${hist.length ? `<div class="sec-h"><h2>Riwayat</h2><span>${hist.length} kali dikerjakan</span></div><div class="scroll"><table class="brk"><thead><tr><th>Waktu</th>${isAcak ? "" : "<th>TWK</th>"}<th>TIU</th>${isAcak ? "" : "<th>TKP</th><th>Total</th>"}<th>Status</th></tr></thead><tbody>${hist.map((h, i) => {
+    ${hist.length && skb ? `<div class="sec-h"><h2>Riwayat</h2><span>${hist.length} kali dikerjakan</span></div><div class="scroll"><table class="brk"><thead><tr><th>Waktu</th><th>Benar</th><th>Skor</th><th>%</th></tr></thead><tbody>${hist.map((h, i) => `<tr><td><a href="#hasil-${k}-${st.hist.length - 1 - i}">${fmtDate(h.t)}</a></td><td>${h.sc.SKB / 5}</td><td><b>${h.sc.SKB}</b> / 500</td><td>${Math.round(h.sc.SKB / 5)}%</td></tr>`).join("")}</tbody></table></div>` : ""}
+    ${hist.length && !skb ? `<div class="sec-h"><h2>Riwayat</h2><span>${hist.length} kali dikerjakan</span></div><div class="scroll"><table class="brk"><thead><tr><th>Waktu</th>${isAcak ? "" : "<th>TWK</th>"}<th>TIU</th>${isAcak ? "" : "<th>TKP</th><th>Total</th>"}<th>Status</th></tr></thead><tbody>${hist.map((h, i) => {
       const tot = h.sc.TWK + h.sc.TIU + h.sc.TKP, p = isAcak ? h.sc.TIU >= 80 : passAll(h.sc, ["TWK", "TIU", "TKP"]);
       return `<tr><td><a href="#hasil-${k}-${st.hist.length - 1 - i}">${fmtDate(h.t)}</a></td>${isAcak ? "" : `<td>${h.sc.TWK}</td>`}<td>${h.sc.TIU}</td>${isAcak ? "" : `<td>${h.sc.TKP}</td><td><b>${tot}</b></td>`}<td>${p ? "Lolos" : "Belum lolos"}</td></tr>`;
     }).join("")}</tbody></table></div>` : ""}`);
   CUR = {
     act: async (a) => {
       if (a !== "start") return;
-      const qs = isAcak ? await buildAcak() : (await toData(k)).qs;
-      const dur = (isAcak ? 40 : 100) * 60000;
+      const td = isAcak ? null : await toData(k);
+      const qs = isAcak ? await buildAcak() : td.qs;
+      const dur = (isAcak ? 40 : td.dur || 100) * 60000;
       st.cur = { start: Date.now(), end: Date.now() + dur, a: Array(qs.length).fill(null), f: Array(qs.length).fill(0), pos: 0 };
       if (isAcak) st.cur.qr = qs;
       save();
@@ -597,12 +641,12 @@ async function exam(k) {
   stopTick();
   const st = toState(k);
   if (!st.cur) { location.hash = "to-" + k; return; }
-  setHead(`<nav class="crumb"><a href="#to">Simulasi TO</a></nav><h1>${toLabel(k)}</h1>`);
+  setHead(`<nav class="crumb">${hubOf(k)}</nav><h1>${toLabel(k)}</h1>`);
   setApp(`<div class="load">Memuat soal…</div>`);
   const qs = k === "acak" ? (st.cur.qs || (await acakQs(st.cur.qr || []))) : (await toData(k)).qs;
   const C = st.cur, n = qs.length;
   if (!C.f) C.f = Array(n).fill(0);
-  const secs = k === "acak" ? ["TIU"] : ["TWK", "TIU", "TKP"];
+  const secs = k === "acak" ? ["TIU"] : isSKB(k) ? ["SKB"] : ["TWK", "TIU", "TKP"];
   const submit = (auto) => {
     stopTick(); closeLayer();
     const sc = scoreTO(qs, C.a);
@@ -618,7 +662,7 @@ async function exam(k) {
     const i = C.pos, q = qs[i];
     const answered = C.a.filter((x) => x != null).length;
     const opts = q.o.map((o, j) => `<button class="op ${C.a[i] === j ? "sel" : ""}" data-x="${j}"><span class="l">${L[j]}</span>${q.fig ? "" : `<span>${esc(o)}</span>`}</button>`).join("");
-    setHead(`<nav class="crumb"><a href="#to">Simulasi TO</a></nav><h1>${toLabel(k)}</h1>`);
+    setHead(`<nav class="crumb">${hubOf(k)}</nav><h1>${toLabel(k)}</h1>`);
     setBar(`<div class="bar"><div class="in"><span class="t">No. ${i + 1}/${n} · ${answered} dijawab</span><span class="clock" id="clock"></span>
       <button class="btn" data-act="grid">Daftar soal</button><div class="prog"><i style="width:${(answered / n) * 100}%"></i></div></div></div>`);
     setApp(`<div class="exam"><section class="q"><div class="num"><span class="sec">${q.sec}</span>Soal nomor ${i + 1}</div>${blocks(q.s)}<div class="opts ${optCls(q)}">${opts}</div></section>
@@ -669,10 +713,11 @@ async function result(k, idx) {
   stopTick(); setBar("");
   const st = toState(k), h = st.hist[idx];
   if (!h) { location.hash = "to-" + k; return; }
-  setHead(`<nav class="crumb"><a href="#beranda">Beranda</a><a href="#to">Simulasi TO</a><a href="#to-${k}">${toLabel(k)}</a></nav><h1>Hasil ${toLabel(k)}</h1><p>${fmtDate(h.t)} · waktu terpakai ${mmss(h.el)}${h.auto ? " · selesai otomatis karena waktu habis" : ""}</p>`);
+  setHead(`<nav class="crumb"><a href="#beranda">Beranda</a>${hubOf(k)}<a href="#to-${k}">${toLabel(k)}</a></nav><h1>Hasil ${toLabel(k)}</h1><p>${fmtDate(h.t)} · waktu terpakai ${mmss(h.el)}${h.auto ? " · selesai otomatis karena waktu habis" : ""}</p>`);
   setApp(`<div class="load">Memuat hasil…</div>`);
   const qs = k === "acak" ? (h.qs || (await acakQs(h.qr || []))) : (await toData(k)).qs;
-  const secs = k === "acak" ? ["TIU"] : ["TWK", "TIU", "TKP"];
+  const skb = isSKB(k);
+  const secs = k === "acak" ? ["TIU"] : skb ? ["SKB"] : ["TWK", "TIU", "TKP"];
   const sc = h.sc, tot = secs.reduce((s, x) => s + sc[x], 0), pass = passAll(sc, secs);
   const subs = {};
   qs.forEach((q, i) => {
@@ -703,11 +748,15 @@ async function result(k, idx) {
       return `<section class="q"><div class="num"><span class="sec" style="font:700 13px Outfit,sans-serif;border-radius:999px;padding:2px 9px;background:var(--ink);color:var(--bg)">${q.sec}</span>Soal ${i + 1}${q.sub ? ` <span>${esc(q.sub)}</span>` : ""}</div>${blocks(q.s)}<div class="opts ${q.sec === "TKP" ? "" : optCls(q)}">${opts}</div>
       <div class="pemb"><h4>${verdict}</h4>${blocks(q.p)}</div></section>`;
     };
-    setApp(`<div class="verdict-big ${pass ? "pass" : "fail"}">${pass ? "Memenuhi nilai ambang batas" : "Belum memenuhi nilai ambang batas"}<small>${k === "acak" ? `TIU ${sc.TIU} dari 175 (ambang batas 80)` : `Total ${tot} dari 550. Lolos SKD mensyaratkan ketiga subtes mencapai ambang batasnya.`}</small></div>
-      <div class="score-row">${secs.map((s) => `<div class="sbox ${sc[s] >= PG[s] ? "pass" : "fail"}"><span>${s}</span><b>${sc[s]}</b><span class="muted">dari ${MAXS[s]} · ambang ${PG[s]}</span><div class="st">${sc[s] >= PG[s] ? "Lolos" : `Kurang ${PG[s] - sc[s]} poin`}</div></div>`).join("")}${k === "acak" ? "" : `<div class="sbox"><span>Total</span><b>${tot}</b><span class="muted">dari 550</span></div>`}</div>
+    const nB = skb ? sc.SKB / 5 : 0, nK = skb ? h.a.filter((x) => x == null).length : 0;
+    const nextK = skb ? (CAT.skb.to.find((t) => t.no === +k.slice(1) + 1) || {}).k : k !== "acak" && +k < 10 ? String(+k + 1) : null;
+    const top = skb ? `<div class="verdict-big neu">Skor SKB CAT ${sc.SKB} dari 500<small>${nB} benar dari ${qs.length} soal (${Math.round((nB / qs.length) * 100)}%). SKB CAT tidak memakai nilai ambang batas; kelulusan ditentukan peringkat nilai akhir (SKD 40% + SKB 60%).</small></div>
+      <div class="score-row"><div class="sbox"><span>Benar</span><b>${nB}</b><span class="muted">× 5 poin</span></div><div class="sbox"><span>Salah</span><b>${qs.length - nB - nK}</b><span class="muted">0 poin</span></div><div class="sbox"><span>Kosong</span><b>${nK}</b><span class="muted">0 poin</span></div><div class="sbox"><span>Skor</span><b>${sc.SKB}</b><span class="muted">dari 500</span></div></div>` : "";
+    setApp(top + (skb ? "" : `<div class="verdict-big ${pass ? "pass" : "fail"}">${pass ? "Memenuhi nilai ambang batas" : "Belum memenuhi nilai ambang batas"}<small>${k === "acak" ? `TIU ${sc.TIU} dari 175 (ambang batas 80)` : `Total ${tot} dari 550. Lolos SKD mensyaratkan ketiga subtes mencapai ambang batasnya.`}</small></div>
+      <div class="score-row">${secs.map((s) => `<div class="sbox ${sc[s] >= PG[s] ? "pass" : "fail"}"><span>${s}</span><b>${sc[s]}</b><span class="muted">dari ${MAXS[s]} · ambang ${PG[s]}</span><div class="st">${sc[s] >= PG[s] ? "Lolos" : `Kurang ${PG[s] - sc[s]} poin`}</div></div>`).join("")}${k === "acak" ? "" : `<div class="sbox"><span>Total</span><b>${tot}</b><span class="muted">dari 550</span></div>`}</div>`) + `
       <div class="sec-h"><h2>Rincian per materi</h2><span>Untuk tahu materi mana yang perlu dikejar</span></div>
-      <div class="scroll"><table class="brk"><thead><tr><th>Subtes · materi</th><th>Soal</th><th>Poin</th><th>%</th></tr></thead><tbody>${Object.values(subs).map((o) => `<tr><td>${o.sec} · ${esc(o.sub)}</td><td>${o.n}</td><td>${o.got}/${o.max}</td><td>${Math.round((o.got / o.max) * 100)}%</td></tr>`).join("")}</tbody></table></div>
-      <div class="row-btns" style="margin:14px 0"><button class="btn main" data-go="to-${k}">${k === "acak" ? "Coba lagi (soal baru)" : "Kerjakan ulang paket ini"}</button>${k !== "acak" && +k < 10 ? `<button class="btn" data-go="to-${+k + 1}">TO ${+k + 1} →</button>` : ""}</div>
+      <div class="scroll"><table class="brk"><thead><tr><th>${skb ? "Bab materi" : "Subtes · materi"}</th><th>Soal</th><th>Poin</th><th>%</th></tr></thead><tbody>${Object.values(subs).map((o) => `<tr><td>${skb ? "" : o.sec + " · "}${esc(o.sub)}</td><td>${o.n}</td><td>${o.got}/${o.max}</td><td>${Math.round((o.got / o.max) * 100)}%</td></tr>`).join("")}</tbody></table></div>
+      <div class="row-btns" style="margin:14px 0"><button class="btn main" data-go="to-${k}">${k === "acak" ? "Coba lagi (soal baru)" : "Kerjakan ulang paket ini"}</button>${nextK ? `<button class="btn" data-go="to-${nextK}">${toLabel(nextK)} →</button>` : ""}</div>
       <div class="sec-h"><h2>Pembahasan</h2><span>${list.length} soal ditampilkan</span></div>
       <div class="chips">${[["all", "Semua"], ["wrong", "Salah / belum maksimal"], ["blank", "Kosong"]].concat(secs.length > 1 ? secs.map((s) => [s, s]) : []).map(([v, t]) => `<button aria-pressed="${revFilter === v}" data-f="${v}">${t}</button>`).join("")}</div>
       <div class="quiz">${list.map(card).join("") || `<p class="muted">Tidak ada soal untuk filter ini.</p>`}</div>`);
@@ -733,9 +782,11 @@ async function route() {
     else if ((m = h.match(/^materi-([a-z0-9]+)$/))) await materiPage(m[1]);
     else if ((m = h.match(/^q-([a-z0-9]+)-(\d+)$/))) await quiz(m[1], +m[2]);
     else if (h === "to") { toList(); window.scrollTo(0, 0); }
-    else if ((m = h.match(/^to-(\d+|acak)$/))) { await toIntro(m[1]); window.scrollTo(0, 0); }
-    else if ((m = h.match(/^ujian-(\d+|acak)$/))) { await exam(m[1]); window.scrollTo(0, 0); }
-    else if ((m = h.match(/^hasil-(\d+|acak)-(\d+)$/))) { revFilter = "all"; await result(m[1], +m[2]); }
+    else if (h === "skb") { skbHub(); window.scrollTo(0, 0); }
+    else if ((m = h.match(/^skbm-([a-z]+)$/))) { await skbMateri(m[1]); window.scrollTo(0, 0); }
+    else if ((m = h.match(/^to-(\d+|acak|s\d+)$/))) { await toIntro(m[1]); window.scrollTo(0, 0); }
+    else if ((m = h.match(/^ujian-(\d+|acak|s\d+)$/))) { await exam(m[1]); window.scrollTo(0, 0); }
+    else if ((m = h.match(/^hasil-(\d+|acak|s\d+)-(\d+)$/))) { revFilter = "all"; await result(m[1], +m[2]); }
     else { home(); window.scrollTo(0, 0); }
   } catch (e) {
     setApp(`<div class="load">Gagal memuat data (${esc(e.message)}). Periksa koneksi lalu muat ulang halaman.</div>`);

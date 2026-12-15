@@ -1,5 +1,5 @@
 /* Latihan SKD CPNS 2026 - service worker (cache semua file agar bisa offline) */
-const CACHE = "skdapp-cc8e8d5105";
+const CACHE = "skdapp-bef091fc46";
 const FILES = [
   "./",
   "catalog.json",
@@ -31,6 +31,16 @@ const FILES = [
   "d/n1.json",
   "d/n2.json",
   "d/pb.json",
+  "d/skb-acper.json",
+  "d/skb-bisn.json",
+  "d/skb-kk.json",
+  "d/skb-kuhap.json",
+  "d/skb-kuhp.json",
+  "d/skb-lp.json",
+  "d/skb-perd.json",
+  "d/skb-pih.json",
+  "d/skb-psus.json",
+  "d/skb-uh.json",
   "d/t1.json",
   "d/t2.json",
   "d/t3.json",
@@ -666,7 +676,9 @@ const FILES = [
   "to/7.json",
   "to/8.json",
   "to/9.json",
-  "to/acak-pool.json"
+  "to/acak-pool.json",
+  "to/s1.json",
+  "to/s2.json"
 ];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then(async (c) => {
