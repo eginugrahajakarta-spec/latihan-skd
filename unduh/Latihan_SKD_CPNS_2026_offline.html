@@ -328,6 +328,7 @@ const PG = { TWK: 65, TIU: 80, TKP: 166 };
 const MAXS = { TWK: 150, TIU: 175, TKP: 225 };
 const NQ = { TWK: 30, TIU: 35, TKP: 45 };
 const BUNDLE = window.SKD_BUNDLE || null;
+const CAT_URL = "catalog.ab9f6f9f10.json"; // diisi make_sw.py dengan salinan berversi agar katalog baru langsung terbaca
 let CAT = null;
 const ITEMS = {};
 const TOS = {};
@@ -968,6 +969,14 @@ if (!BUNDLE && !IN_FRAME && "serviceWorker" in navigator && (location.protocol =
     document.body.appendChild(t);
     setTimeout(() => location.reload(), 900);
   });
+  navigator.serviceWorker.addEventListener("message", (ev) => {
+    const d = ev.data || {};
+    if (d.t !== "sw-progress" || !d.total) return;
+    const box = $("offlineBox");
+    if (box) box.innerHTML = d.done >= d.total
+      ? `<p class="muted" style="margin-top:8px">✓ Pembaruan selesai diunduh. Memuat versi baru…</p>`
+      : `<p class="muted" style="margin-top:8px">⏳ Mengunduh pembaruan aplikasi: ${Math.round(100 * d.done / d.total)}%. Biarkan aplikasi terbuka dengan internet sebentar.</p>`;
+  });
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
       const chk = () => { if (navigator.onLine !== false) reg.update().catch(() => {}); };
@@ -980,7 +989,7 @@ if (!BUNDLE && !IN_FRAME && "serviceWorker" in navigator && (location.protocol =
 async function start() {
   load();
   try {
-    CAT = await getJSON("catalog.json");
+    try { CAT = await getJSON(CAT_URL); } catch (e1) { CAT = await getJSON("catalog.json"); }
   } catch (e) {
     $("loading").textContent = "Gagal memuat katalog soal. Periksa koneksi lalu muat ulang halaman.";
     return;

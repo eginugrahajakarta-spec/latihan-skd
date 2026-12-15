@@ -1,7 +1,8 @@
 /* Latihan SKD CPNS 2026 - service worker (cache semua file agar bisa offline) */
-const CACHE = "skdapp-8f389d05b5";
+const CACHE = "skdapp-4619551448";
 const FILES = [
   "./",
+  "catalog.ab9f6f9f10.json",
   "catalog.json",
   "d/b1.json",
   "d/b2.json",
@@ -689,9 +690,23 @@ const FILES = [
   "to/s9.json"
 ];
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then(async (c) => {
-    for (let i = 0; i < FILES.length; i += 40) await c.addAll(FILES.slice(i, i + 40).map((u) => new Request(u, { cache: "reload" })));
-  }).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    let done = 0, next = 0;
+    const tell = async () => {
+      try { (await self.clients.matchAll({ includeUncontrolled: true, type: "window" })).forEach((x) => x.postMessage({ t: "sw-progress", done, total: FILES.length })); } catch (er) {}
+    };
+    const one = async (u) => {
+      for (let k = 0; k < 3; k++) {
+        try { const r = await fetch(new Request(u, { cache: "reload" })); if (r.ok) { await c.put(u, r); return; } } catch (er) {}
+        await new Promise((ok) => setTimeout(ok, 1000 * (k + 1)));
+      }
+    };
+    const worker = async () => { while (next < FILES.length) { await one(FILES[next++]); done++; if (done % 20 === 0) tell(); } };
+    await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+    if (!(await c.match("./"))) throw new Error("halaman utama gagal diunduh");
+    await tell();
+  })().then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => (k.startsWith("skd26-") || k.startsWith("skdapp-")) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
